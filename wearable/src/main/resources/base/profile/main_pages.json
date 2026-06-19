@@ -1,0 +1,7 @@
+{
+  "src": [
+    "pages/WatchIndex",
+    "pages/WatchWeaponPage",
+    "pages/WatchGesturePage"
+  ]
+}

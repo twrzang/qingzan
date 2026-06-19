@@ -1,0 +1,12 @@
+.DS_Store
+
+# IDE files
+.idea/
+
+# HarmonyOS build and cache
+.hvigor/
+build/
+oh_modules/
+
+# Module-level build outputs
+**/build/

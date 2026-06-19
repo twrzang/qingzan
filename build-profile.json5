@@ -1,0 +1,80 @@
+{
+  "app": {
+    "signingConfigs": [
+      {
+        "name": "default",
+        "type": "HarmonyOS",
+        "material": {
+          "certpath": "/Users/ethannnnn/.ohos/config/default_QingZan_sfM-9SmrE3RDTsk4F-K-k9fZNgo2fO6oK4ncDjZGAmA=.cer",
+          "keyAlias": "debugKey",
+          "keyPassword": "0000001BAD079E66E6134CEBECD6EDF76C3AB69869378EC7DDDF2C5623523233EFF3FB375A4EF7A6153EE4",
+          "profile": "/Users/ethannnnn/.ohos/config/default_QingZan_sfM-9SmrE3RDTsk4F-K-k9fZNgo2fO6oK4ncDjZGAmA=.p7b",
+          "signAlg": "SHA256withECDSA",
+          "storeFile": "/Users/ethannnnn/.ohos/config/default_QingZan_sfM-9SmrE3RDTsk4F-K-k9fZNgo2fO6oK4ncDjZGAmA=.p12",
+          "storePassword": "0000001BEBB903A36D6F2A0C784BE93DE1C0DF1A2A6DC2B8829E61429C9E440E693AB9D9F3A3DC5B4DCB19"
+        }
+      }
+    ],
+    "products": [
+      {
+        "name": "default",
+        "signingConfig": "default",
+        "compatibleSdkVersion": "5.0.0(12)",
+        "targetSdkVersion": "5.0.0(12)",
+        "runtimeOS": "HarmonyOS",
+        "buildOption": {
+          "strictMode": {
+            "caseSensitiveCheck": true,
+            "useNormalizedOHMUrl": true
+          }
+        }
+      }
+    ],
+    "buildModeSet": [
+      {
+        "name": "debug"
+      },
+      {
+        "name": "release"
+      }
+    ]
+  },
+  "modules": [
+    {
+      "name": "entry",
+      "srcPath": "./entry",
+      "targets": [
+        {
+          "name": "default",
+          "applyToProducts": [
+            "default"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "wearable",
+      "srcPath": "./wearable",
+      "targets": [
+        {
+          "name": "default",
+          "applyToProducts": [
+            "default"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "common",
+      "srcPath": "./common",
+      "targets": [
+        {
+          "name": "default",
+          "applyToProducts": [
+            "default"
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "string": [
+    { "name": "module_desc", "value": "轻赞手机端" },
+    { "name": "app_label", "value": "轻赞" },
+    { "name": "location_permission_reason", "value": "用于识别当前所在省份并参与省份排行榜" }
+  ]
+}

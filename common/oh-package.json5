@@ -1,0 +1,9 @@
+{
+  "name": "common",
+  "version": "1.0.0",
+  "description": "轻赞共享模块：模型 / API / 手势识别 / 音效",
+  "main": "Index.ets",
+  "author": "qingzan",
+  "license": "Apache-2.0",
+  "dependencies": {}
+}
