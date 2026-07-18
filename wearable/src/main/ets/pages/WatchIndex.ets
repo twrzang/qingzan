@@ -8,6 +8,13 @@ import {
 const MARIO_CLEAR_COUNT = 3;
 
 /**
+ * 手表触发灵敏度档：手腕戴着一直在动，基线运动远大于手持的手机，
+ * 用 >1 放大触发门槛，抵消日常摆臂误触（手势集与判定逻辑与手机完全一致）。
+ * 真机调优：仍然乱触发→调大（2.5/3.0）；正常挥动难触发→调小（1.5）；1.0=与手机完全相同。
+ */
+const WATCH_THRESHOLD_SCALE = 2.0;
+
+/**
  * 手表首页（圆形表盘）：武器图标 + 当前手势名称 + 修改手势 / 修改武器。
  * 手表独立运行手势识别与音效，抬腕挥动即可触发。
  */
@@ -30,6 +37,7 @@ struct WatchIndex {
       }
     });
     detector.setPreferred(this.settings.gestureId);
+    detector.setThresholdScale(WATCH_THRESHOLD_SCALE);
     detector.start();
   }
 

@@ -7,6 +7,23 @@ import { AppConstants, AppSettings, GestureItem, GESTURES, gestureById } from 'c
 export struct GestureSheet {
   @Consume('settings') settings: AppSettings;
 
+  aboutToAppear(): void {
+    if (this.isHiddenGesture(this.settings.gestureId)) {
+      this.settings.gestureId = 'swing_up';
+    }
+  }
+
+  private visibleGestures(): GestureItem[] {
+    return GESTURES.filter((gesture: GestureItem) => {
+      return !this.isHiddenGesture(gesture.id);
+    });
+  }
+
+  private isHiddenGesture(gestureId: string): boolean {
+    return gestureId === 'swing_left' || gestureId === 'swing_right' ||
+      gestureId === 'thrust_fwd' || gestureId === 'thrust_back';
+  }
+
   build() {
     Scroll() {
       Column({ space: 16 }) {
@@ -17,7 +34,7 @@ export struct GestureSheet {
 
         // 手势列表
         Column() {
-          ForEach(GESTURES, (gesture: GestureItem) => {
+          ForEach(this.visibleGestures(), (gesture: GestureItem) => {
             Row({ space: 10 }) {
               Text(gesture.icon).fontSize(22)
               Text(gesture.name).fontSize(15).layoutWeight(1)
@@ -95,6 +112,7 @@ export struct GestureSheet {
       .padding({ left: 16, right: 16, top: 16, bottom: 32 })
     }
     .width('100%')
+    .height('100%')
   }
 
   @Builder

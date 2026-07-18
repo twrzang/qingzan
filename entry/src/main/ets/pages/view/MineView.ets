@@ -1,5 +1,6 @@
 import { common } from '@kit.AbilityKit';
-import { AppConstants, AppState, LocationAuthStatus, LocationService } from 'common';
+import { promptAction } from '@kit.ArkUI';
+import { AppConstants, AppState, LocationAuthStatus, LocationService, ScoreSyncService, SyncStatus } from 'common';
 import { WebParam } from '../WebPage';
 import { ContactDialog, FeedbackDialog } from '../../components/Dialogs';
 
@@ -7,6 +8,8 @@ import { ContactDialog, FeedbackDialog } from '../../components/Dialogs';
 export struct MineView {
   @Consume('navStack') navStack: NavPathStack;
   @Consume('appState') appState: AppState;
+  @StorageProp('isLogin') isLogin: boolean = false;
+  @StorageProp('nickname') nickname: string = '游客';
 
   private feedbackDialog: CustomDialogController = new CustomDialogController({
     builder: FeedbackDialog(),
@@ -19,8 +22,12 @@ export struct MineView {
     alignment: DialogAlignment.Center
   });
 
+  async aboutToAppear(): Promise<void> {
+    await ScoreSyncService.refreshProfile(this.appState);
+  }
+
   private locationText(): string {
-    if (!this.appState.isLogin) {
+    if (!this.isLogin) {
       return '登录后可自动识别当前省份，授权成功后新增成绩才会计入省榜';
     }
     if (this.appState.locationEligible) {
@@ -36,30 +43,65 @@ export struct MineView {
   }
 
   private async enableProvince(): Promise<void> {
+    if (!this.isLogin) {
+      this.navStack.pushPathByName('account', undefined);
+      return;
+    }
+    promptAction.showToast({ message: '正在申请定位权限…' });
     const ctx = this.getUIContext().getHostContext() as common.UIAbilityContext;
-    await LocationService.ensureProvince(ctx, this.appState);
+    const ok = await LocationService.ensureProvince(ctx, this.appState);
+    if (ok) {
+      promptAction.showToast({ message: `已识别到 ${this.appState.provinceName}` });
+      return;
+    }
+    if (this.appState.locationAuthStatus === LocationAuthStatus.SWITCH_OFF) {
+      promptAction.showToast({ message: '请先开启系统定位开关' });
+      return;
+    }
+    if (this.appState.locationAuthStatus === LocationAuthStatus.DENIED) {
+      promptAction.showToast({ message: '定位未授权，省榜资格暂未激活' });
+      return;
+    }
+    promptAction.showToast({ message: '省份识别失败，请稍后重试' });
+  }
+
+  private async syncNow(): Promise<void> {
+    if (!this.isLogin) {
+      this.navStack.pushPathByName('account', undefined);
+      return;
+    }
+    await ScoreSyncService.syncPending(this.appState);
+    if (this.appState.syncStatus === SyncStatus.SYNCED) {
+      promptAction.showToast({ message: '成绩已同步' });
+    } else if (this.appState.syncStatus === SyncStatus.FAILED) {
+      promptAction.showToast({ message: this.appState.syncMessage });
+    }
   }
 
   build() {
     Scroll() {
       Column({ space: 14 }) {
       Column({ space: 10 }) {
-        Text(this.appState.isLogin ? '😎' : '👤')
-          .fontSize(48)
-          .width(80)
-          .height(80)
+        Text(this.isLogin ? '😎' : '👤')
+          .fontSize(42)
+          .width(72)
+          .height(72)
           .textAlign(TextAlign.Center)
-          .borderRadius(40)
+          .borderRadius(36)
           .backgroundColor('#22FFFFFF')
-        Text(this.appState.isLogin ? this.appState.nickname : '登录后保存个人成绩')
+        Text(this.isLogin ? this.nickname : '登录后保存个人成绩')
           .fontSize(20)
           .fontWeight(FontWeight.Bold)
           .fontColor(Color.White)
-        Text(this.appState.isLogin ? this.appState.syncMessage : '先体验动作和音效，登录后保存成绩并解锁个人榜')
+          .maxLines(1)
+          .textOverflow({ overflow: TextOverflow.Ellipsis })
+        Text(this.isLogin ? this.appState.syncMessage : '先体验动作和音效，登录后保存成绩并解锁个人榜')
           .fontSize(12)
           .fontColor('#FFE2D5')
           .textAlign(TextAlign.Center)
-        if (!this.appState.isLogin) {
+          .maxLines(2)
+          .textOverflow({ overflow: TextOverflow.Ellipsis })
+        if (!this.isLogin) {
           Button('去登录')
             .height(40)
             .backgroundColor(Color.White)
@@ -70,19 +112,11 @@ export struct MineView {
         }
       }
       .width('100%')
-      .padding({ top: 28, bottom: 24, left: 16, right: 16 })
+      .padding({ top: 24, bottom: 22, left: 16, right: 16 })
       .linearGradient({
         angle: 135,
         colors: [[AppConstants.BRAND_DEEP_COLOR, 0], [AppConstants.BRAND_COLOR, 0.55], ['#FF9C6A', 1]]
       })
-
-      Row({ space: 10 }) {
-        this.statCard('今日轻赞', `${this.appState.todayCount}`, '本机实时记录')
-        this.statCard('累计保存', `${this.appState.totalCount}`, this.appState.isLogin ? '已绑定当前账号' : '登录后可保存')
-        this.statCard('省榜计入', `${this.appState.provinceTodayCount}`, this.appState.locationEligible ? '新增成绩已计入' : '授权后开始计入')
-      }
-      .width('100%')
-      .padding({ left: 16, right: 16 })
 
       Column({ space: 10 }) {
         Row() {
@@ -90,18 +124,26 @@ export struct MineView {
             Text('定位与省份归属')
               .fontSize(15)
               .fontWeight(FontWeight.Medium)
+              .width('100%')
+              .textAlign(TextAlign.Start)
             Text(this.locationText())
               .fontSize(12)
               .fontColor(AppConstants.TEXT_SECONDARY)
+              .maxLines(2)
+              .textOverflow({ overflow: TextOverflow.Ellipsis })
             Text('定位仅用于判定省份归属，不做持续追踪。')
               .fontSize(11)
               .fontColor(AppConstants.TEXT_TERTIARY)
+              .maxLines(1)
+              .textOverflow({ overflow: TextOverflow.Ellipsis })
           }
-          Blank()
-          if (this.appState.isLogin && !this.appState.locationEligible) {
+          .layoutWeight(1)
+          .alignItems(HorizontalAlign.Start)
+          if (this.isLogin && !this.appState.locationEligible) {
             Button('开启')
               .fontSize(13)
               .height(34)
+              .constraintSize({ minWidth: 58 })
               .backgroundColor(AppConstants.BRAND_COLOR)
               .onClick(() => {
                 this.enableProvince();
@@ -115,21 +157,50 @@ export struct MineView {
             Text('同步状态')
               .fontSize(15)
               .fontWeight(FontWeight.Medium)
+              .width('100%')
+              .textAlign(TextAlign.Start)
             Text(this.appState.lastSyncAt.length > 0
               ? `${this.appState.syncMessage} · ${this.appState.lastSyncAt}`
               : this.appState.syncMessage)
               .fontSize(12)
               .fontColor(AppConstants.TEXT_SECONDARY)
-            if (!this.appState.isLogin) {
+              .maxLines(2)
+              .textOverflow({ overflow: TextOverflow.Ellipsis })
+            if (!this.isLogin) {
               Text('游客阶段成绩只保存在当前设备。')
                 .fontSize(11)
                 .fontColor(AppConstants.TEXT_TERTIARY)
+                .maxLines(1)
             }
           }
-          Blank()
-          Text(this.appState.pendingCount > 0 ? `待同步 ${this.appState.pendingCount}` : '已同步')
-            .fontSize(12)
-            .fontColor(AppConstants.BRAND_COLOR)
+          .layoutWeight(1)
+          .alignItems(HorizontalAlign.Start)
+          Column({ space: 6 }) {
+            Text(this.appState.pendingCount > 0 ? `待同步 ${this.appState.pendingCount} 次` : '已同步')
+              .fontSize(12)
+              .fontColor(AppConstants.BRAND_COLOR)
+              .maxLines(1)
+            if (this.isLogin && this.appState.pendingCount > 0) {
+              Button(this.appState.syncStatus === SyncStatus.SYNCING ? '同步中' : '同步')
+                .fontSize(12)
+                .height(32)
+                .constraintSize({ minWidth: 62 })
+                .backgroundColor(AppConstants.BRAND_COLOR)
+                .onClick(() => {
+                  this.syncNow();
+                })
+            } else if (!this.isLogin && this.appState.pendingCount > 0) {
+              Button('去登录')
+                .fontSize(12)
+                .height(32)
+                .constraintSize({ minWidth: 62 })
+                .backgroundColor(AppConstants.BRAND_COLOR)
+                .onClick(() => {
+                  this.navStack.pushPathByName('account', undefined);
+                })
+            }
+          }
+          .alignItems(HorizontalAlign.End)
         }
         .width('100%')
       }
@@ -164,13 +235,14 @@ export struct MineView {
       .backgroundColor(Color.White)
       .clip(true)
 
-      Text(AppConstants.ICP_NO)
-        .fontSize(11)
-        .fontColor(AppConstants.TEXT_TERTIARY)
-        .padding({ bottom: 4 })
+      // Text(AppConstants.ICP_NO)
+      //   .fontSize(11)
+      //   .fontColor(AppConstants.TEXT_TERTIARY)
+      //   .textAlign(TextAlign.Center)
+      //   .padding({ bottom: 4 })
     }
     .width('100%')
-    .padding({ bottom: 96 })
+    .padding({ bottom: 88 })
     }
     .scrollBar(BarState.Off)
     .width('100%')
@@ -179,30 +251,12 @@ export struct MineView {
   }
 
   @Builder
-  statCard(label: string, value: string, hint: string) {
-    Column({ space: 6 }) {
-      Text(label)
-        .fontSize(12)
-        .fontColor(AppConstants.TEXT_TERTIARY)
-      Text(value)
-        .fontSize(21)
-        .fontWeight(FontWeight.Bold)
-        .fontColor(AppConstants.TEXT_PRIMARY)
-      Text(hint)
-        .fontSize(11)
-        .fontColor(AppConstants.TEXT_SECONDARY)
-        .textAlign(TextAlign.Center)
-    }
-    .layoutWeight(1)
-    .padding({ top: 14, bottom: 14, left: 8, right: 8 })
-    .borderRadius(18)
-    .backgroundColor(Color.White)
-  }
-
-  @Builder
   menuRow(title: string, onTap: () => void) {
     Row() {
-      Text(title).fontSize(15).layoutWeight(1)
+      Text(title)
+        .fontSize(15)
+        .layoutWeight(1)
+        .maxLines(1)
       Text('›').fontSize(20).fontColor('#CCCCCC')
     }
     .width('100%')

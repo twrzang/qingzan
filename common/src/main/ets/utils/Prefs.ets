@@ -11,9 +11,11 @@ export class Prefs {
   private static readonly KEY_TOKEN = 'token';
   private static readonly KEY_USER = 'user_info';
   private static readonly KEY_COUNT_PREFIX = 'count_';
+  private static readonly KEY_GUEST_COUNT_PREFIX = 'guest_count_';
   private static readonly KEY_PENDING_BATCHES = 'pending_score_batches';
   private static readonly KEY_LAST_SYNC_AT = 'last_sync_at';
   private static readonly KEY_LOCATION_AUTH_STATUS = 'location_auth_status';
+  private static readonly KEY_PRIVACY_CONSENT_ACCEPTED = 'privacy_consent_accepted';
 
   private static store: preferences.Preferences | undefined = undefined;
 
@@ -93,6 +95,22 @@ export class Prefs {
     await Prefs.store.flush();
   }
 
+  /** 游客今日点赞（本机、仅未登录时计，按日分 key 自动跨天归零）。与账号今日隔离，登录后不并入账号。 */
+  static async loadGuestTodayCount(): Promise<number> {
+    if (Prefs.store === undefined) {
+      return 0;
+    }
+    return await Prefs.store.get(Prefs.KEY_GUEST_COUNT_PREFIX + Prefs.today(), 0) as number;
+  }
+
+  static async saveGuestTodayCount(count: number): Promise<void> {
+    if (Prefs.store === undefined) {
+      return;
+    }
+    await Prefs.store.put(Prefs.KEY_GUEST_COUNT_PREFIX + Prefs.today(), count);
+    await Prefs.store.flush();
+  }
+
   static async loadPendingScoreBatches(): Promise<ScoreSyncBatch[]> {
     if (Prefs.store === undefined) {
       return [];
@@ -140,6 +158,21 @@ export class Prefs {
       return;
     }
     await Prefs.store.put(Prefs.KEY_LOCATION_AUTH_STATUS, status);
+    await Prefs.store.flush();
+  }
+
+  static async loadPrivacyConsentAccepted(): Promise<boolean> {
+    if (Prefs.store === undefined) {
+      return false;
+    }
+    return await Prefs.store.get(Prefs.KEY_PRIVACY_CONSENT_ACCEPTED, false) as boolean;
+  }
+
+  static async savePrivacyConsentAccepted(accepted: boolean): Promise<void> {
+    if (Prefs.store === undefined) {
+      return;
+    }
+    await Prefs.store.put(Prefs.KEY_PRIVACY_CONSENT_ACCEPTED, accepted);
     await Prefs.store.flush();
   }
 

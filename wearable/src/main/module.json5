@@ -16,9 +16,9 @@
         "name": "WearableAbility",
         "srcEntry": "./ets/wearableability/WearableAbility.ets",
         "description": "$string:module_desc",
-        "icon": "$media:icon",
+        "icon": "$media:layered_image",
         "label": "$string:app_label",
-        "startWindowIcon": "$media:start_icon",
+        "startWindowIcon": "$media:background",
         "startWindowBackground": "$color:start_window_bg",
         "exported": true,
         "skills": [

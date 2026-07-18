@@ -21,22 +21,26 @@ export class LocationService {
     }
   }
 
+  /**
+   * 刷新权限状态。FAILED / SWITCH_OFF 是定位「结果」状态，不代表用户拒绝过授权：
+   * 未授权时只有此前明确记录过 DENIED 才维持 DENIED，其余一律回到 NOT_DETERMINED，
+   * 保证后续走 requestPermissionsFromUser 弹系统授权框，而不是误入设置弹窗死路。
+   */
   static async refreshPermissionStatus(appState: AppState): Promise<LocationAuthStatus> {
     try {
       const savedStatus = await Prefs.loadLocationAuthStatus();
       const info = bundleManager.getBundleInfoForSelfSync(bundleManager.BundleFlag.GET_BUNDLE_INFO_WITH_APPLICATION);
       const atManager = abilityAccessCtrl.createAtManager();
       const grant = atManager.checkAccessTokenSync(info.appInfo.accessTokenId, LocationService.LOCATION_PERMISSION);
-      let nextStatus: LocationAuthStatus = LocationAuthStatus.UNKNOWN;
+      let nextStatus: LocationAuthStatus;
       if (grant === abilityAccessCtrl.GrantStatus.PERMISSION_GRANTED) {
-        nextStatus = LocationAuthStatus.GRANTED;
-      } else if (savedStatus === LocationAuthStatus.NOT_DETERMINED || savedStatus === LocationAuthStatus.UNKNOWN) {
-        nextStatus = LocationAuthStatus.NOT_DETERMINED;
+        nextStatus = geoLocationManager.isLocationEnabled()
+          ? LocationAuthStatus.GRANTED
+          : LocationAuthStatus.SWITCH_OFF;
       } else {
-        nextStatus = LocationAuthStatus.DENIED;
-      }
-      if (nextStatus === LocationAuthStatus.GRANTED && !geoLocationManager.isLocationEnabled()) {
-        nextStatus = LocationAuthStatus.SWITCH_OFF;
+        nextStatus = savedStatus === LocationAuthStatus.DENIED
+          ? LocationAuthStatus.DENIED
+          : LocationAuthStatus.NOT_DETERMINED;
       }
       appState.locationAuthStatus = nextStatus;
       await Prefs.saveLocationAuthStatus(nextStatus);
@@ -48,57 +52,73 @@ export class LocationService {
   }
 
   static async ensureProvince(context: common.UIAbilityContext, appState: AppState): Promise<boolean> {
-    let status = await LocationService.refreshPermissionStatus(appState);
-    if (status === LocationAuthStatus.NOT_DETERMINED || status === LocationAuthStatus.UNKNOWN) {
-      status = await LocationService.requestPermission(context, appState);
-    } else if (status === LocationAuthStatus.DENIED) {
-      status = await LocationService.openPermissionSetting(context, appState);
-    }
-    if (status !== LocationAuthStatus.GRANTED) {
+    try {
+      let status = await LocationService.refreshPermissionStatus(appState);
+      if (status === LocationAuthStatus.SWITCH_OFF) {
+        return false;
+      }
+      if (status !== LocationAuthStatus.GRANTED) {
+        // 未授权（含 DENIED）统一先走系统授权框；系统已不再弹框时 requestPermission 内部会转设置弹窗
+        status = await LocationService.requestPermission(context, appState);
+      }
+      if (status !== LocationAuthStatus.GRANTED) {
+        appState.locationEligible = false;
+        return false;
+      }
+      if (!geoLocationManager.isLocationEnabled()) {
+        appState.locationAuthStatus = LocationAuthStatus.SWITCH_OFF;
+        await Prefs.saveLocationAuthStatus(LocationAuthStatus.SWITCH_OFF);
+        return false;
+      }
+      const resolved = await LocationService.resolveCurrentProvince();
+      if (resolved.provinceCode.length === 0) {
+        appState.locationAuthStatus = LocationAuthStatus.FAILED;
+        await Prefs.saveLocationAuthStatus(LocationAuthStatus.FAILED);
+        return false;
+      }
+      const user: UserInfo | undefined = await Prefs.loadUser();
+      if (user === undefined) {
+        return false;
+      }
+      const provinceChanged: boolean = user.provinceCode.length > 0 && user.provinceCode !== resolved.provinceCode;
+      user.provinceCode = resolved.provinceCode;
+      user.provinceName = resolved.provinceName;
+      user.locationEligible = true;
+      if (user.provinceEligibleSince.length === 0 || provinceChanged) {
+        user.provinceEligibleSince = LocationService.nowText();
+      }
+      if (provinceChanged) {
+        user.provinceTodayCount = 0;
+      }
+      const savedUser: UserInfo = await Api.resolveProvince(resolved);
+      user.provinceCode = savedUser.provinceCode;
+      user.provinceName = savedUser.provinceName;
+      user.locationEligible = savedUser.locationEligible;
+      user.provinceEligibleSince = savedUser.provinceEligibleSince;
+      user.provinceTodayCount = savedUser.provinceTodayCount;
+      user.totalCount = savedUser.totalCount;
+      user.todayCount = savedUser.todayCount;
+      user.lastSyncAt = savedUser.lastSyncAt;
+      await Prefs.saveUser(user);
+      await Prefs.saveLocationAuthStatus(LocationAuthStatus.GRANTED);
+      appState.locationAuthStatus = LocationAuthStatus.GRANTED;
+      appState.provinceCode = user.provinceCode;
+      appState.provinceName = user.provinceName;
+      appState.locationEligible = user.locationEligible;
+      appState.provinceEligibleSince = user.provinceEligibleSince;
+      appState.provinceTodayCount = user.provinceTodayCount;
+      appState.totalCount = user.totalCount;
+      appState.todayCount = user.todayCount;
+      appState.lastSyncAt = user.lastSyncAt;
+      // 计数已变（省榜激活/服务端回填），bump 版本号让 HomeView 刷新展示快照
+      AppStorage.setOrCreate('profileTick', Date.now());
+      return true;
+    } catch (_) {
       appState.locationEligible = false;
-      return false;
-    }
-    if (!geoLocationManager.isLocationEnabled()) {
-      appState.locationAuthStatus = LocationAuthStatus.SWITCH_OFF;
-      await Prefs.saveLocationAuthStatus(LocationAuthStatus.SWITCH_OFF);
-      return false;
-    }
-    const resolved = await LocationService.resolveCurrentProvince();
-    if (resolved.provinceCode.length === 0) {
       appState.locationAuthStatus = LocationAuthStatus.FAILED;
       await Prefs.saveLocationAuthStatus(LocationAuthStatus.FAILED);
       return false;
     }
-    const user: UserInfo | undefined = await Prefs.loadUser();
-    if (user === undefined) {
-      return false;
-    }
-    const provinceChanged: boolean = user.provinceCode.length > 0 && user.provinceCode !== resolved.provinceCode;
-    user.provinceCode = resolved.provinceCode;
-    user.provinceName = resolved.provinceName;
-    user.locationEligible = true;
-    if (user.provinceEligibleSince.length === 0 || provinceChanged) {
-      user.provinceEligibleSince = LocationService.nowText();
-    }
-    if (provinceChanged) {
-      user.provinceTodayCount = 0;
-    }
-    const validated: ProvinceResolveResult = await Api.resolveProvince(resolved);
-    if (validated.provinceCode.length > 0) {
-      user.provinceCode = validated.provinceCode;
-      user.provinceName = validated.provinceName;
-    }
-    await Prefs.saveUser(user);
-    await Prefs.saveLocationAuthStatus(LocationAuthStatus.GRANTED);
-    appState.locationAuthStatus = LocationAuthStatus.GRANTED;
-    appState.provinceCode = user.provinceCode;
-    appState.provinceName = user.provinceName;
-    appState.locationEligible = true;
-    appState.provinceEligibleSince = user.provinceEligibleSince;
-    if (provinceChanged) {
-      appState.provinceTodayCount = 0;
-    }
-    return true;
   }
 
   private static async requestPermission(context: common.UIAbilityContext, appState: AppState): Promise<LocationAuthStatus> {
@@ -108,6 +128,12 @@ export class LocationService {
       appState.locationAuthStatus = LocationAuthStatus.GRANTED;
       await Prefs.saveLocationAuthStatus(LocationAuthStatus.GRANTED);
       return LocationAuthStatus.GRANTED;
+    }
+    // 未授权且系统没弹框 = 用户此前已明确拒绝，此时才允许调 requestPermissionOnSetting（其前置条件）
+    const shownList = result.dialogShownResults;
+    const dialogShown: boolean = shownList !== undefined && shownList.length > 0 && shownList[0] === true;
+    if (!dialogShown) {
+      return LocationService.openPermissionSetting(context, appState);
     }
     appState.locationAuthStatus = LocationAuthStatus.DENIED;
     await Prefs.saveLocationAuthStatus(LocationAuthStatus.DENIED);
@@ -139,6 +165,10 @@ export class LocationService {
     const location = await geoLocationManager.getCurrentLocation(request);
     resolved.latitude = location.latitude;
     resolved.longitude = location.longitude;
+    if (!geoLocationManager.isGeocoderAvailable()) {
+      // 逆地理编码服务不可用（常见于模拟器）：省份留空，由调用方按 FAILED 处理
+      return resolved;
+    }
     const reverseRequest: geoLocationManager.ReverseGeoCodeRequest = {
       latitude: location.latitude,
       longitude: location.longitude,
@@ -156,7 +186,7 @@ export class LocationService {
   }
 
   private static normalizeProvinceCode(name: string): string {
-    return name.trim().replace(/\s+/g, '');
+    return name.trim().replace(new RegExp('\\s+', 'g'), '');
   }
 
   private static nowText(): string {

@@ -107,6 +107,7 @@ export class ApiResponse<T> {
 
 export class ScoreSyncBatch {
   clientBatchId: string = '';
+  ownerUserId: string = '';
   bizDate: string = '';
   deltaCount: number = 0;
   eligibleForProvinceRank: boolean = false;
@@ -154,6 +155,7 @@ export class ProvinceResolveResult {
 
 @Observed
 export class AppState {
+  userId: string = '';
   isLogin: boolean = false;
   nickname: string = '游客';
   avatar: string = '';
@@ -214,11 +216,12 @@ export const WEAPONS: Weapon[] = [
 export const GESTURES: GestureItem[] = [
   new GestureItem('swing_up', '向上挥舞（开枪）', '👆'),
   new GestureItem('swing_down', '向下挥舞（竖个大拇指）', '👍'),
-  new GestureItem('swing_left', '向左挥舞', '👈'),
-  new GestureItem('swing_right', '向右挥舞', '👉'),
+  // 方向性手势暂时停用，需要时取消注释即可恢复（GestureDetector.matchGesture 对应 case 也已一并注释）
+  // new GestureItem('swing_left', '向左挥舞', '👈'),
+  // new GestureItem('swing_right', '向右挥舞', '👉'),
   new GestureItem('swing_lr', '左右挥舞（挥剑）', '👋'),
-  new GestureItem('thrust_fwd', '向前推', '🤚'),
-  new GestureItem('thrust_back', '向后拉', '🖐️'),
+  // new GestureItem('thrust_fwd', '向前推', '🤚'),
+  // new GestureItem('thrust_back', '向后拉', '🖐️'),
   new GestureItem('open_arms', '张开双臂', '🤗'),
   new GestureItem('slap', '上下拍击（拍桌异议）', '🫲'),
   new GestureItem('punch_fwd', '向前挥拳（拳击）', '👊')

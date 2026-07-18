@@ -1,8 +1,9 @@
 import { webview } from '@kit.ArkWeb';
+import { AppConstants } from 'common';
 
 export class WebParam {
   title: string;
-  /** 'privacy' | 'agreement'，对应 rawfile/web 下的本地 H5；正式环境替换为线上 URL */
+  /** 'privacy' | 'agreement'，对应服务器静态协议页 */
   key: string;
 
   constructor(title: string, key: string) {
@@ -13,7 +14,6 @@ export class WebParam {
 
 /**
  * H5 容器页：加载隐私政策 / 用户协议。
- * PRD 要求 H5 加载，当前为本地占位页，运营提供线上地址后改 src 即可。
  */
 @Component
 export struct WebPage {
@@ -23,7 +23,7 @@ export struct WebPage {
   build() {
     NavDestination() {
       Web({
-        src: this.param.key === 'agreement' ? $rawfile('web/agreement.html') : $rawfile('web/privacy.html'),
+        src: this.param.key === 'agreement' ? AppConstants.AGREEMENT_URL : AppConstants.PRIVACY_URL,
         controller: this.controller
       })
         .width('100%')

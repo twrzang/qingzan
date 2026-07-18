@@ -13,3 +13,4 @@ export { ScoreSyncService } from './src/main/ets/service/ScoreSyncService';
 export { SoundService } from './src/main/ets/service/SoundService';
 export { VibratorHelper } from './src/main/ets/service/VibratorHelper';
 export { Prefs } from './src/main/ets/utils/Prefs';
+export { BreakpointSystem, BreakpointTypeEnum } from './src/main/ets/utils/BreakpointSystem';

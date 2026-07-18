@@ -10,8 +10,12 @@ export class AppConstants {
   static readonly USE_HUAWEI_SERVER_MOCK: boolean = false;
   /** 调试手机号登录入口是否展示；服务端当前未提供短信登录 */
   static readonly DEBUG_PHONE_LOGIN: boolean = false;
-  /** 后端基地址；域名和 HTTPS 就绪后替换为正式域名 */
-  static readonly BASE_URL: string = 'http://111.231.44.252:8080';
+  /** 后端 HTTPS 基地址 */
+  static readonly BASE_URL: string = 'https://www.hminnovation.cn';
+  /** 用户协议线上地址 */
+  static readonly AGREEMENT_URL: string = 'https://www.hminnovation.cn/legal/agreement.html';
+  /** 隐私政策线上地址 */
+  static readonly PRIVACY_URL: string = 'https://www.hminnovation.cn/legal/privacy.html';
   /** 临时回退 Mock authCode；正式流程不使用 */
   static readonly HUAWEI_MOCK_AUTH_CODE: string = 'mock-code';
   /** 品牌主色 */

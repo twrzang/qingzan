@@ -2,16 +2,42 @@
   "app": {
     "signingConfigs": [
       {
+        "name": "debug",
+        "type": "HarmonyOS",
+        "material": {
+          "storeFile": "/Users/ethannnnn/Desktop/qingzan/qingzan.p12",
+          "storePassword": "0000001A6FE541B0FB1A9DC886DCB319BE8A80ECEC5FA49DE706AEFDCB05D20C90CBE1A99C1219B40F0F",
+          "keyAlias": "qingzan",
+          "keyPassword": "0000001A76BE5A695DB6D0D14EAD4BFDD541B053F33B72F31895F4AF69469D845AD69A4DB9EEE5463CFB",
+          "signAlg": "SHA256withECDSA",
+          "profile": "/Users/ethannnnn/Desktop/qingzan/qingzanDebug (1).p7b",
+          "certpath": "/Users/ethannnnn/Desktop/qingzan/qingzan_test (1).cer"
+        }
+      },
+      {
+        "name": "auto",
+        "type": "HarmonyOS",
+        "material": {
+          "certpath": "/Users/ethannnnn/.ohos/config/debug_QingZan_sfM-9SmrE3RDTsk4F-K-k9fZNgo2fO6oK4ncDjZGAmA=.cer",
+          "keyAlias": "debugKey",
+          "keyPassword": "0000001BD2BF4284FE3C237A0D340B131ED2EB2BD872FB35CF82137360A1E857007A1C90883214A8100E18",
+          "profile": "/Users/ethannnnn/.ohos/config/debug_QingZan_sfM-9SmrE3RDTsk4F-K-k9fZNgo2fO6oK4ncDjZGAmA=.p7b",
+          "signAlg": "SHA256withECDSA",
+          "storeFile": "/Users/ethannnnn/.ohos/config/debug_QingZan_sfM-9SmrE3RDTsk4F-K-k9fZNgo2fO6oK4ncDjZGAmA=.p12",
+          "storePassword": "0000001B1D5719EE1624A1080717847C57A874C72B2AB43737B7F043104E2A48FA38C854EBB5AE3ECDAE2F"
+        }
+      },
+      {
         "name": "default",
         "type": "HarmonyOS",
         "material": {
-          "certpath": "/Users/ethannnnn/.ohos/config/default_QingZan_sfM-9SmrE3RDTsk4F-K-k9fZNgo2fO6oK4ncDjZGAmA=.cer",
-          "keyAlias": "debugKey",
-          "keyPassword": "0000001BAD079E66E6134CEBECD6EDF76C3AB69869378EC7DDDF2C5623523233EFF3FB375A4EF7A6153EE4",
-          "profile": "/Users/ethannnnn/.ohos/config/default_QingZan_sfM-9SmrE3RDTsk4F-K-k9fZNgo2fO6oK4ncDjZGAmA=.p7b",
+          "storeFile": "/Users/ethannnnn/Desktop/qingzan/qingzan.p12",
+          "storePassword": "0000001A58B36F172FD7DC39031532D1322F53FDE51B2BDF5DB0313069C8C67436ADD178124F8246544C",
+          "keyAlias": "qingzan",
+          "keyPassword": "0000001AFCB102FDA361F2F26D3572B8DB0F067D9FE8A161CAEC845C943682A016935D34CDDE81C7CA79",
           "signAlg": "SHA256withECDSA",
-          "storeFile": "/Users/ethannnnn/.ohos/config/default_QingZan_sfM-9SmrE3RDTsk4F-K-k9fZNgo2fO6oK4ncDjZGAmA=.p12",
-          "storePassword": "0000001BEBB903A36D6F2A0C784BE93DE1C0DF1A2A6DC2B8829E61429C9E440E693AB9D9F3A3DC5B4DCB19"
+          "profile": "/Users/ethannnnn/Desktop/qingzan/qinzganRelease_com.p7b",
+          "certpath": "/Users/ethannnnn/Desktop/qingzan/qingzan_com.cer"
         }
       }
     ],
@@ -19,6 +45,32 @@
       {
         "name": "default",
         "signingConfig": "default",
+        "compatibleSdkVersion": "5.0.0(12)",
+        "targetSdkVersion": "5.0.0(12)",
+        "runtimeOS": "HarmonyOS",
+        "buildOption": {
+          "strictMode": {
+            "caseSensitiveCheck": true,
+            "useNormalizedOHMUrl": true
+          }
+        }
+      },
+      {
+        "name": "debug",
+        "signingConfig": "debug",
+        "compatibleSdkVersion": "5.0.0(12)",
+        "targetSdkVersion": "5.0.0(12)",
+        "runtimeOS": "HarmonyOS",
+        "buildOption": {
+          "strictMode": {
+            "caseSensitiveCheck": true,
+            "useNormalizedOHMUrl": true
+          }
+        }
+      },
+      {
+        "name": "auto",
+        "signingConfig": "auto",
         "compatibleSdkVersion": "5.0.0(12)",
         "targetSdkVersion": "5.0.0(12)",
         "runtimeOS": "HarmonyOS",
@@ -47,7 +99,8 @@
         {
           "name": "default",
           "applyToProducts": [
-            "default"
+            "auto",
+            "debug","default"
           ]
         }
       ]
@@ -59,7 +112,8 @@
         {
           "name": "default",
           "applyToProducts": [
-            "default"
+            "auto",
+            "debug","default"
           ]
         }
       ]
@@ -71,7 +125,8 @@
         {
           "name": "default",
           "applyToProducts": [
-            "default"
+            "auto",
+            "debug","default"
           ]
         }
       ]

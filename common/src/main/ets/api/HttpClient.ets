@@ -43,12 +43,14 @@ export class HttpClient {
         readTimeout: 10000,
         expectDataType: http.HttpDataType.STRING
       });
+      const resultText = response.result as string;
       if (response.responseCode !== 200) {
-        throw new Error(`HTTP ${response.responseCode}`);
+        throw new Error(`HTTP ${response.responseCode}: ${resultText}`);
       }
-      const envelope = JSON.parse(response.result as string) as ApiResponse<T>;
+      const envelope = JSON.parse(resultText) as ApiResponse<T>;
       if (envelope.code !== 0) {
-        throw new Error(`业务错误 ${envelope.code}: ${envelope.msg}`);
+        const message = envelope.msg.length > 0 ? envelope.msg : `业务错误 ${envelope.code}`;
+        throw new Error(message);
       }
       return envelope.data as T;
     } finally {
